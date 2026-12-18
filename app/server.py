@@ -1,9 +1,12 @@
-from fastapi import FastAPI, UploadFile, Path, Form
+from fastapi import FastAPI, UploadFile, Path, Form, HTTPException
+import os
 from .utils.file import save_to_disk
+from .config import UPLOAD_DIR
 from .db.collections.files import files_collection, FileSchema
 from .queue.q import q
 from .queue.workers import process_file
 from bson import ObjectId
+from bson.errors import InvalidId
 
 app = FastAPI()
 
@@ -15,9 +18,15 @@ def hello():
 
 @app.get("/{id}")
 async def get_file_by_id(id: str = Path(..., description="ID of the file")):
-    db_file = await files_collection.find_one({"_id": ObjectId(id)})
+    try:
+        object_id = ObjectId(id)
+    except InvalidId:
+        raise HTTPException(status_code=404, detail="File not found")
 
-    print(db_file)
+    db_file = await files_collection.find_one({"_id": object_id})
+
+    if db_file is None:
+        raise HTTPException(status_code=404, detail="File not found")
 
     return {
         "_id": str(db_file["_id"]),
@@ -39,7 +48,8 @@ async def upload_file(
         )
     )
 
-    file_path = f"/mnt/uploads/{str(db_file.inserted_id)}/{file.filename}"
+    safe_name = os.path.basename(file.filename or "upload.pdf")
+    file_path = os.path.join(UPLOAD_DIR, str(db_file.inserted_id), safe_name)
 
     await save_to_disk(file=await file.read(), path=file_path)
 

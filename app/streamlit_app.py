@@ -1,8 +1,9 @@
 import streamlit as st
+import os
 import requests
 
 # Backend base URL
-BASE_URL = "http://localhost:8000"  # Update this if deployed
+BASE_URL = os.getenv("API_URL", "http://localhost:8000")
 
 st.set_page_config(page_title="📄 PDF Q&A System", layout="centered")
 st.title("📄 Ask a Question on Your PDF")

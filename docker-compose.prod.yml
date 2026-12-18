@@ -1,0 +1,66 @@
+# Production stack: run on any Linux VM with Docker.
+#   cp .env.example .env   # then fill in the values
+#   docker compose -f docker-compose.prod.yml up -d --build
+# Only the Streamlit UI is published to the internet. The API, Mongo,
+# Valkey and Qdrant stay on the private Docker network.
+
+x-app: &app
+  build: .
+  image: full-rag:latest
+  restart: unless-stopped
+  env_file: .env
+  environment:
+    MONGO_URI: mongodb://${MONGO_USER:-admin}:${MONGO_PASSWORD:?set MONGO_PASSWORD in .env}@mongo:27017
+    REDIS_URL: redis://valkey:6379
+    QDRANT_URL: ${QDRANT_URL:-http://qdrant:6333}
+    UPLOAD_DIR: /data/uploads
+  volumes:
+    - uploads:/data/uploads
+
+services:
+  api:
+    <<: *app
+    command: uvicorn app.server:app --host 0.0.0.0 --port 8000 --workers 2
+    depends_on: [mongo, valkey, qdrant]
+
+  worker:
+    <<: *app
+    command: rq worker --with-scheduler --url redis://valkey:6379
+    depends_on: [mongo, valkey, qdrant]
+
+  ui:
+    <<: *app
+    command: streamlit run app/streamlit_app.py --server.address 0.0.0.0 --server.port 8501 --server.headless true
+    environment:
+      API_URL: http://api:8000
+    volumes: []
+    ports:
+      - "${UI_PORT:-80}:8501"
+    depends_on: [api]
+
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER:-admin}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:?set MONGO_PASSWORD in .env}
+    volumes:
+      - mongodb_data:/data/db
+
+  valkey:
+    image: valkey/valkey:8
+    restart: unless-stopped
+    volumes:
+      - valkey_data:/data
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    restart: unless-stopped
+    volumes:
+      - qdrant_data:/qdrant/storage
+
+volumes:
+  uploads:
+  mongodb_data:
+  valkey_data:
+  qdrant_data:

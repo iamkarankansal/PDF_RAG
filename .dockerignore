@@ -1,0 +1,9 @@
+.git
+.devcontainer
+**/__pycache__
+**/*.pyc
+venv
+.venv
+.env
+app/queue/.env
+docs

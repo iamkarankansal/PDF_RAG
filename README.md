@@ -1,12 +1,12 @@
 # PDF RAG – Retrieval-Augmented Generation from PDFs
 
-A FastAPI-based application that lets users upload PDF files and ask context-based questions. It uses LangChain, OpenAI Embeddings, Qdrant, and Valkey to enable efficient retrieval-augmented generation (RAG).
+A FastAPI-based application that lets users upload PDF files and ask context-based questions. It uses LangChain, Google Gemini (chat + embeddings), Qdrant, and Valkey to enable efficient retrieval-augmented generation (RAG).
 
 ## Features
 
 - Upload and process PDF documents
 - Extract and split text using LangChain
-- Generate semantic embeddings with OpenAI
+- Generate semantic embeddings and answers with Google Gemini
 - Store and search document chunks using Qdrant
 - Use Valkey (Redis-compatible) for background task queuing
 - Ask questions and get relevant answers from uploaded PDFs
@@ -16,7 +16,7 @@ A FastAPI-based application that lets users upload PDF files and ask context-bas
 - Python
 - FastAPI
 - LangChain
-- OpenAI Embeddings
+- Google Gemini (gemini-3.5-flash-lite, gemini-embedding-001)
 - Qdrant (Vector Database)
 - Valkey (Task Queue / In-memory Store)
 - Redis Queue (`rq`)
@@ -26,7 +26,8 @@ A FastAPI-based application that lets users upload PDF files and ask context-bas
 
 ### Docker Desktop.
 ### app/queue/.env
-    OPENAI_API_KEY=<your_api_key>
+    GEMINI_API_KEY=<your_api_key>
+    # optional: GEMINI_MODEL=gemini-3.5-flash-lite
 ### Install requirements.
     pip install -r requirements.txt
 
@@ -40,6 +41,10 @@ A FastAPI-based application that lets users upload PDF files and ask context-bas
 ### Run streamlit app
     streamlit run app/streamlit_app.py
 
+
+## Deploying
+
+See [DEPLOY.md](DEPLOY.md) for running it on a server with Docker Compose.
 
 ## Where to see the results(in browser)?
 
